@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>简历优化神器 — AI 驱动 · 多维打分 · 一键导出</title>
+  <meta name="description" content="上传简历+JD，AI自动优化，6维HR评分，Word/PDF导出，用户系统，会员订阅">
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    .user-menu { display: none; align-items: center; gap: 12px; }
+    .user-menu.active { display: flex; }
+    .user-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--primary), #7c3aed); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+    .quota-bar { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500; }
+    .quota-bar.ok { background: #d1fae5; color: #065f46; }
+    .quota-bar.warn { background: #fef3c7; color: #92400e; }
+    .quota-bar.zero { background: #fee2e2; color: #991b1b; }
+
+    .score-breakdown { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 768px) { .score-breakdown { grid-template-columns: repeat(2, 1fr); } }
+    .score-dim { text-align: center; padding: 14px 10px; background: var(--gray-50); border-radius: 10px; }
+    .score-dim .dim-bar { height: 6px; background: var(--gray-200); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+    .score-dim .dim-fill { height: 100%; border-radius: 3px; transition: width 1s;}
+    .score-level { display: inline-flex; align-items: center; gap: 8px; padding: 8px 20px; border-radius: 20px; font-size: 18px; font-weight: 700; color: #fff; margin-top: 12px; }
+
+    .feature-strip { display: flex; flex-wrap: wrap; gap: 16px; justify-content: center; margin-bottom: 32px; }
+    .feature-item { display: flex; align-items: center; gap: 6px; padding: 8px 16px; background: rgba(255,255,255,.8); border-radius: 20px; font-size: 13px; font-weight: 500; box-shadow: var(--shadow); }
+  </style>
+</head>
+<body>
+
+<!-- 导航 -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="/" class="nav-brand"><span class="icon">📋</span> 简历优化神器</a>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="user-menu" id="userMenuLoggedIn">
+        <span class="quota-bar ok" id="quotaBadge">0/2 次</span>
+        <a href="/pricing" class="btn btn-sm btn-outline">升级 Pro</a>
+        <span class="user-avatar" id="userAvatar">U</span>
+        <span style="font-size:14px;font-weight:600;" id="userNameDisplay"></span>
+        <a href="#" id="logoutBtn" style="font-size:13px;color:var(--gray-500);">退出</a>
+      </div>
+      <div class="user-menu" id="userMenuGuest">
+        <a href="/login" class="btn btn-sm btn-outline">登录</a>
+        <a href="/register" class="btn btn-sm btn-primary">免费注册</a>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<!-- 加载 -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">🔍 正在解析简历...</div>
+</div>
+
+<div class="container">
+
+  <!-- Hero -->
+  <div class="hero">
+    <h1>简历优化神器</h1>
+    <p>上传简历+粘贴JD → AI智能优化 → 6维HR评分 → 一键导出</p>
+    <div class="feature-strip">
+      <span class="feature-item">🤖 AI 驱动</span>
+      <span class="feature-item">🎯 JD 匹配</span>
+      <span class="feature-item">📊 6维评分</span>
+      <span class="feature-item">📥 Word 导出</span>
+      <span class="feature-item">💳 会员系统</span>
+      <span class="feature-item">📜 历史记录</span>
+    </div>
+  </div>
+
+  <!-- 输入区 -->
+  <div class="grid-2" id="inputSection">
+    <div class="card">
+      <div class="card-title">📄 上传你的简历</div>
+      <div class="tabs">
+        <div class="tab active" data-tab="upload">📤 上传文件</div>
+        <div class="tab" data-tab="paste">📋 粘贴文本</div>
+      </div>
+      <div class="tab-content active" id="upload">
+        <div class="upload-zone" id="uploadZone">
+          <div class="upload-icon">📂</div>
+          <div class="upload-text">点击上传 或 拖拽文件到此处</div>
+          <div class="upload-hint">支持 PDF / Word / TXT 格式</div>
+        </div>
+        <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md" hidden>
+        <div class="upload-file-name" id="fileName"></div>
+      </div>
+      <div class="tab-content" id="paste">
+        <textarea id="resumeText" placeholder="在此粘贴简历内容..." style="min-height:200px;"></textarea>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">🎯 目标职位描述</div>
+      <textarea id="jdText" placeholder="粘贴你心仪的职位描述(JD)..." style="min-height:200px;"></textarea>
+    </div>
+  </div>
+
+  <div style="max-width:400px;margin:8px auto 32px;">
+    <button class="btn btn-primary" id="optimizeBtn">🚀 开始 AI 优化</button>
+    <div style="text-align:center;margin-top:8px;font-size:12px;color:var(--gray-400);">
+      每次不到 ¥0.01 · 约 10 秒出结果
+    </div>
+  </div>
+
+  <!-- ── 结果区 ── -->
+  <div class="result-container" id="resultContainer">
+
+    <!-- 多维评分 -->
+    <div class="grid-2">
+      <div class="score-section" style="justify-content:center;">
+        <div class="score-label">HR多维评分</div>
+        <div class="score-circle" id="scoreNum" style="width:100px;height:100px;font-size:40px;">0</div>
+        <div id="scoreLevel"></div>
+        <div class="score-meter"><div class="score-meter-bar" id="scoreMeter" style="width:0%"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">📊 评分明细</div>
+        <div class="score-breakdown" id="scoreBreakdown"></div>
+      </div>
+    </div>
+
+    <!-- 优势 & 差距 -->
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">✅ 匹配优势</div>
+        <div class="tag-list" id="strengths"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">⚠️ 关键差距</div>
+        <div class="tag-list" id="gaps"></div>
+      </div>
+    </div>
+
+    <!-- 优化后简历 -->
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between">
+        <span>✨ 优化后的简历</span>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-sm btn-outline" id="copyBtn">📋 复制</button>
+          <button class="btn btn-sm btn-outline" id="downloadWordBtn">📥 Word</button>
+        </div>
+      </div>
+      <div class="resume-preview" id="optimizedResume"></div>
+    </div>
+
+    <!-- 修改建议 -->
+    <div class="card">
+      <div class="card-title">💡 逐条优化建议</div>
+      <div id="suggestions"></div>
+    </div>
+
+    <!-- Token + 操作 -->
+    <div style="text-align:center;padding:8px;font-size:12px;color:var(--gray-400);" id="tokenInfo"></div>
+    <div class="action-bar">
+      <button class="btn btn-primary" style="max-width:220px" id="newBtn">🔄 优化另一份简历</button>
+    </div>
+  </div>
+
+  <div class="footer">Powered by DeepSeek AI · 每次成本不到 ¥0.01 · <a href="/pricing">升级套餐</a></div>
+</div>
+
+<script src="/static/js/app.js"></script>
+<script>
+// ── 用户状态 ──
+function updateUserUI() {
+  const token = localStorage.getItem('token');
+  const user = JSON.parse(localStorage.getItem('user') || 'null');
+  if (token && user) {
+    document.getElementById('userMenuLoggedIn').classList.add('active');
+    document.getElementById('userMenuGuest').style.display = 'none';
+    document.getElementById('userAvatar').textContent = (user.username||'U')[0].toUpperCase();
+    document.getElementById('userNameDisplay').textContent = user.username;
+    const left = user.daily_quota_left ?? 0;
+    const total = user.daily_quota_total ?? 2;
+    const badge = document.getElementById('quotaBadge');
+    badge.textContent = `${left}/${total} 次`;
+    badge.className = 'quota-bar ' + (left > 0 ? 'ok' : 'zero');
+  } else {
+    document.getElementById('userMenuLoggedIn').classList.remove('active');
+    document.getElementById('userMenuGuest').style.display = 'flex';
+  }
+}
+updateUserUI();
+
+document.getElementById('logoutBtn').addEventListener('click', e => {
+  e.preventDefault();
+  localStorage.removeItem('token');
+  localStorage.removeItem('user');
+  updateUserUI();
+  window.location.href = '/';
+});
+</script>
+</body>
+</html>

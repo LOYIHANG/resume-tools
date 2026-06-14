@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>简历制作 — AI 一键生成</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    body{background:linear-gradient(135deg,#eef2ff,#f0fdf4);min-height:100vh}
+    .section-title{font-size:16px;font-weight:700;color:#4f46e5;margin-bottom:12px;display:flex;align-items:center;gap:8px;padding-bottom:8px;border-bottom:2px solid #e0e7ff}
+    input,textarea,select{width:100%;padding:12px 16px;border:1px solid #d1d5db;border-radius:10px;font-size:14px;font-family:inherit;transition:border-color .2s;margin-bottom:12px;background:#fff}
+    input:focus,textarea:focus,select:focus{outline:none;border-color:#4f46e5;box-shadow:0 0 0 3px rgba(79,70,229,.1)}
+    textarea{min-height:100px;resize:vertical;line-height:1.7}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    .form-grid .full{grid-column:1/-1}
+    @media(max-width:768px){.form-grid{grid-template-columns:1fr}}
+    .hint{font-size:12px;color:#9ca3af;margin-top:-8px;margin-bottom:12px}
+    .photo-upload{display:flex;align-items:center;gap:16px;margin-bottom:12px}
+    .photo-preview{width:80px;height:100px;border-radius:8px;border:2px dashed #d1d5db;display:flex;align-items:center;justify-content:center;font-size:32px;cursor:pointer;overflow:hidden;background:#f9fafb}
+    .photo-preview img{width:100%;height:100%;object-fit:cover}
+    .result-section{display:none}
+    .result-section.active{display:block}
+    .resume-preview{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:40px;max-width:800px;margin:0 auto;box-shadow:0 4px 20px rgba(0,0,0,.08);line-height:1.8;font-size:14px}
+    .resume-header{text-align:center;margin-bottom:20px}
+    .resume-name{font-size:26px;font-weight:700}
+    .resume-contact{color:#6b7280;font-size:13px;margin-top:4px}
+    .resume-summary{border-top:2px solid #1f2937;border-bottom:2px solid #1f2937;padding:12px 0;margin:16px 0;font-style:italic}
+    .resume-sec-title{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid #d1d5db;padding-bottom:4px;margin:20px 0 10px}
+    .resume-exp{margin-bottom:14px}
+    .resume-exp-header{display:flex;justify-content:space-between;font-weight:700}
+    .resume-exp-role{color:#4b5563}
+    .resume-exp-time{color:#9ca3af;font-size:13px}
+    .resume-bullets{padding-left:18px;color:#374151;margin-top:4px}
+    .resume-bullets li{margin-bottom:3px}
+    .resume-skills{columns:2;column-gap:24px;padding-left:18px}
+    .action-bar{display:flex;gap:12px;justify-content:center;margin-top:24px;flex-wrap:wrap}
+    .style-select{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    .style-chip{padding:8px 18px;border-radius:20px;border:1px solid #d1d5db;cursor:pointer;font-size:13px;font-weight:500;transition:all .2s}
+    .style-chip:hover,.style-chip.active{border-color:#4f46e5;background:#eef2ff;color:#4f46e5}
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="/" class="nav-brand">← 简历制作</a>
+    <a href="/" class="btn btn-sm btn-outline">回首页</a>
+  </div>
+</nav>
+
+<div class="container" style="max-width:900px">
+
+  <!-- 表单区 -->
+  <div id="formSection">
+    <div class="card">
+      <div class="card-title">✏️ 简历制作 — 填写信息，AI 帮你生成</div>
+
+      <!-- 风格选择 -->
+      <div class="style-select" id="styleSelect">
+        <span class="style-chip active" data-style="专业简洁">专业简洁</span>
+        <span class="style-chip" data-style="互联网风格">互联网风</span>
+        <span class="style-chip" data-style="金融咨询风">金融咨询</span>
+        <span class="style-chip" data-style="创意设计感">创意设计</span>
+        <span class="style-chip" data-style="英文简历">English</span>
+      </div>
+
+      <!-- 基本信息 -->
+      <div class="section-title">📷 基本信息</div>
+      <div class="photo-upload">
+        <div class="photo-preview" onclick="document.getElementById('photoInput').click()" id="photoPreview">📷</div>
+        <div><div style="font-size:13px;color:#6b7280">点击上传证件照（可选）</div><div style="font-size:11px;color:#9ca3af">建议1寸照，JPG/PNG</div></div>
+        <input type="file" id="photoInput" accept="image/*" hidden onchange="previewPhoto(event)">
+      </div>
+      <div class="form-grid">
+        <input type="text" id="name" placeholder="姓名 *" required>
+        <input type="text" id="targetRole" placeholder="目标职位（如：Java后端开发）*">
+        <input type="text" id="phone" placeholder="手机号">
+        <input type="email" id="email" placeholder="邮箱">
+        <input type="text" id="linkedin" placeholder="LinkedIn 链接（选填）">
+        <input type="text" id="github" placeholder="GitHub 链接（选填）">
+        <div class="full"><textarea id="selfIntro" placeholder="个人简介/职业目标（2-3句话描述你是谁、擅长什么）" style="min-height:70px"></textarea></div>
+      </div>
+
+      <!-- 实习/工作经历 -->
+      <div class="section-title" style="margin-top:20px">💼 实习/工作经历</div>
+      <div class="hint">按 STAR 法则描述：什么场景 + 做了什么 + 怎么做的 + 结果是什么（数字量化最好）</div>
+      <textarea id="experienceText" placeholder="示例：&#10;2023.06-2023.09  字节跳动  后端开发实习生&#10;· 负责短视频推荐系统的接口开发，日均处理500万+请求&#10;· 优化数据库查询，将Feed流响应时间从800ms降至120ms&#10;&#10;2022.01-2023.05  腾讯  Java开发实习生&#10;· 参与企业微信后台的微服务改造，拆分3个核心模块"></textarea>
+
+      <!-- 技能 -->
+      <div class="section-title" style="margin-top:20px">🛠️ 技能</div>
+      <textarea id="skillsText" placeholder="示例：&#10;编程语言: Java, Python, Go&#10;框架: Spring Cloud, Django, React&#10;数据库: MySQL, Redis, MongoDB&#10;工具: Docker, Kubernetes, Git&#10;语言能力: 英语CET-6(550), 能阅读英文文档&#10;证书: AWS SAA认证, 软考中级"></textarea>
+
+      <!-- 教育 -->
+      <div class="section-title" style="margin-top:20px">🎓 教育背景</div>
+      <textarea id="educationText" placeholder="示例：&#10;2020.09-2024.06  浙江大学  计算机科学与技术  本科  GPA 3.8/4.0&#10;2022.09-2024.06  北京大学  软件工程  硕士"></textarea>
+
+      <!-- 项目 -->
+      <div class="section-title" style="margin-top:20px">📁 项目经历</div>
+      <textarea id="projectsText" placeholder="示例：&#10;· 电商秒杀系统: 基于Spring Cloud的秒杀平台，QPS峰值1.2万 | Redis缓存 + Kafka削峰&#10;· 智能问答机器人: Python + Transformer，准确率92% | 获校级优秀项目"></textarea>
+
+      <!-- 荣誉 -->
+      <div class="section-title" style="margin-top:20px">🏆 获奖荣誉</div>
+      <textarea id="honorsText" placeholder="示例：&#10;· 2023年全国大学生数学建模竞赛一等奖&#10;· ACM校赛银牌&#10;· 校级一等奖学金(3次)&#10;· 字节跳动优秀实习生"></textarea>
+
+      <!-- 补充 -->
+      <div class="section-title" style="margin-top:20px">📌 补充信息（选填）</div>
+      <textarea id="extraText" placeholder="任何你想补充的内容: 兴趣爱好、志愿服务、开源贡献、个人网站等" style="min-height:60px"></textarea>
+
+      <button class="btn btn-primary" onclick="generateResume()" style="margin-top:20px;font-size:18px;padding:14px">
+        🚀 AI 一键生成简历
+      </button>
+    </div>
+  </div>
+
+  <!-- 加载 -->
+  <div class="loading-overlay" id="loading" style="position:fixed">
+    <div class="spinner"></div>
+    <div class="loading-text">✍️ AI 正在为你撰写简历...</div>
+  </div>
+
+  <!-- 结果区 -->
+  <div class="result-section" id="resultSection">
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title" style="justify-content:space-between">
+        <span>✨ 生成的简历</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-sm btn-outline" onclick="copyResume()">📋 复制</button>
+          <button class="btn btn-sm btn-outline" onclick="downloadWord()">📥 下载 Word</button>
+        </div>
+      </div>
+      <div class="resume-preview" id="resumePreview"></div>
+    </div>
+    <div class="action-bar">
+      <button class="btn btn-outline" onclick="editAgain()">✏️ 修改信息</button>
+      <button class="btn btn-primary" onclick="location.href='/optimizer'">🎯 拿去优化匹配 →</button>
+    </div>
+    <div style="text-align:center;padding:8px;font-size:12px;color:#9ca3af" id="tokenInfo"></div>
+  </div>
+</div>
+
+<script>
+let generatedData = null;
+document.querySelectorAll('.style-chip').forEach(c => c.addEventListener('click', function(){
+  document.querySelectorAll('.style-chip').forEach(x=>x.classList.remove('active')); this.classList.add('active');
+}));
+
+function previewPhoto(e){const f=e.target.files[0];if(f){const r=new FileReader();r.onload=function(v){document.getElementById('photoPreview').innerHTML=`<img src="${v.target.result}">`};r.readAsDataURL(f)}}
+
+async function generateResume(){
+  const name=document.getElementById('name').value.trim();
+  if(!name){alert('请至少填写姓名');return}
+  document.getElementById('loading').classList.add('active');
+  const form=new FormData();
+  form.append('name',name);
+  form.append('phone',document.getElementById('phone').value);
+  form.append('email',document.getElementById('email').value);
+  form.append('linkedin',document.getElementById('linkedin').value);
+  form.append('github',document.getElementById('github').value);
+  form.append('self_intro',document.getElementById('selfIntro').value);
+  form.append('target_role',document.getElementById('targetRole').value);
+  form.append('experience_text',document.getElementById('experienceText').value);
+  form.append('skills_text',document.getElementById('skillsText').value);
+  form.append('education_text',document.getElementById('educationText').value);
+  form.append('projects_text',document.getElementById('projectsText').value);
+  form.append('honors_text',document.getElementById('honorsText').value);
+  form.append('extra',document.getElementById('extraText').value);
+  form.append('style',document.querySelector('.style-chip.active').dataset.style);
+  form.append('language',document.querySelector('.style-chip.active').dataset.style==='英文简历'?'en':'zh');
+  try{
+    const res=await fetch('/api/builder/generate',{method:'POST',body:form});
+    if(!res.ok){const e=await res.json();throw new Error(e.detail)}
+    const json=await res.json();generatedData=json.data;
+    renderResume(json.data);
+    document.getElementById('tokenInfo').textContent=`消耗 ${json.meta.input_tokens+json.meta.output_tokens} tokens · 费用 ¥${json.meta.cost_yuan}`;
+    document.getElementById('formSection').style.display='none';
+    document.getElementById('resultSection').classList.add('active');
+    document.getElementById('resultSection').scrollIntoView({behavior:'smooth'});
+  }catch(e){alert(e.message)}finally{document.getElementById('loading').classList.remove('active')}
+}
+
+function renderResume(d){
+  const c=d.contact||{};
+  let html=`<div class="resume-header"><div class="resume-name">${esc(d.name)}</div>
+    <div class="resume-contact">${[c.phone,c.email,c.linkedin,c.github].filter(Boolean).join(' · ')}</div></div>`;
+  if(d.summary) html+=`<div class="resume-summary">${esc(d.summary)}</div>`;
+  if(d.skills){
+    html+=`<div class="resume-sec-title">技能</div><ul class="resume-skills">`;
+    const all=[...(d.skills.technical||[]),...(d.skills.soft||[]),...(d.skills.languages||[]),...(d.skills.certificates||[])];
+    all.forEach(s=>html+=`<li>${esc(s)}</li>`);
+    html+='</ul>';
+  }
+  if(d.experience&&d.experience.length){
+    html+=`<div class="resume-sec-title">经历</div>`;
+    d.experience.forEach(e=>{
+      html+=`<div class="resume-exp"><div class="resume-exp-header"><span>${esc(e.company)} · ${esc(e.title)}</span><span class="resume-exp-time">${esc(e.duration)}</span></div></div>`;
+      if(e.bullets){html+=`<ul class="resume-bullets">${e.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`}
+    });
+  }
+  if(d.projects&&d.projects.length){
+    html+=`<div class="resume-sec-title">项目</div>`;
+    d.projects.forEach(p=>{html+=`<div class="resume-exp"><strong>${esc(p.name)}</strong>: ${esc(p.description)}</div>`});
+  }
+  if(d.education&&d.education.length){
+    html+=`<div class="resume-sec-title">教育</div>`;
+    d.education.forEach(e=>{html+=`<div style="margin-bottom:4px"><strong>${esc(e.school)}</strong> — ${esc(e.degree)} (${esc(e.year)})</div>`});
+  }
+  if(d.honors&&d.honors.length){html+=`<div class="resume-sec-title">荣誉</div><ul>${d.honors.map(h=>`<li>${esc(h)}</li>`).join('')}</ul>`}
+  if(d.formatting_notes&&d.formatting_notes.length){html+=`<div class="resume-sec-title">排版建议</div><ul>${d.formatting_notes.map(n=>`<li style="color:#6b7280">${esc(n)}</li>`).join('')}</ul>`}
+  document.getElementById('resumePreview').innerHTML=html;
+}
+
+function copyResume(){const t=document.getElementById('resumePreview').innerText;navigator.clipboard.writeText(t).then(()=>alert('✅ 已复制'))}
+async function downloadWord(){
+  if(!generatedData)return;
+  const f=new FormData();f.append('result_data',JSON.stringify({optimized_resume:generatedData}));
+  const r=await fetch('/api/export-docx',{method:'POST',body:f});
+  if(!r.ok){alert('导出失败');return}
+  const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='我的简历.docx';a.click();alert('✅ 下载完成')
+}
+function editAgain(){document.getElementById('formSection').style.display='block';document.getElementById('resultSection').classList.remove('active');window.scrollTo({top:0,behavior:'smooth'})}
+function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+</script>
+</body>
+</html>

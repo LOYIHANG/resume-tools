@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 模拟面试 — 逐题问答 · 实时评分</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    body{background:linear-gradient(135deg,#fef2f2,#eef2ff);min-height:100vh}
+    .setup-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+    @media(max-width:768px){.setup-grid{grid-template-columns:1fr}}
+    .chat-container{max-width:800px;margin:0 auto}
+    .chat-message{display:flex;gap:12px;margin-bottom:20px;animation:fadeIn .3s}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+    .chat-avatar{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+    .chat-avatar.ai{background:linear-gradient(135deg,#dc2626,#f97316)}
+    .chat-avatar.user{background:linear-gradient(135deg,#4f46e5,#818cf8)}
+    .chat-bubble{max-width:80%;padding:16px 20px;border-radius:16px;line-height:1.7;font-size:14px}
+    .chat-bubble.ai{background:#fff;border:1px solid #fecaca;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+    .chat-bubble.user{background:#eef2ff;border:1px solid #c7d2fe;margin-left:auto}
+    .chat-meta{font-size:11px;color:#9ca3af;margin-bottom:4px}
+    .question-type{display:inline-block;padding:2px 10px;border-radius:10px;font-size:11px;font-weight:500;margin-bottom:8px}
+    .qt-intro{background:#dbeafe;color:#1e40af}.qt-deep{background:#e0e7ff;color:#4338ca}
+    .qt-tech{background:#d1fae5;color:#065f46}.qt-behavior{background:#fef3c7;color:#92400e}.qt-reverse{background:#f3e8ff;color:#7c3aed}
+    .feedback-box{background:#fef3c7;border-radius:10px;padding:14px 18px;margin-top:10px;font-size:13px;border-left:3px solid #f59e0b}
+    .feedback-score{font-size:22px}
+    .input-area{display:flex;gap:10px;align-items:flex-end}
+    .input-area textarea{flex:1;min-height:60px;border-radius:12px;padding:14px;font-size:14px;border:2px solid #e5e7eb;resize:none;font-family:inherit;line-height:1.6}
+    .input-area textarea:focus{outline:none;border-color:#dc2626}
+    .btn-send{padding:14px 28px;background:linear-gradient(135deg,#dc2626,#f97316);color:#fff;border:none;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap;transition:all .2s}
+    .btn-send:hover{transform:scale(1.03);box-shadow:0 4px 15px rgba(220,38,38,.3)}
+    .btn-send:disabled{opacity:.5;cursor:not-allowed;transform:none}
+    .summary-card{background:#fff;border-radius:16px;padding:32px;box-shadow:0 4px 20px rgba(0,0,0,.08);text-align:center;margin-bottom:20px}
+    .summary-score{font-size:64px;font-weight:800;background:linear-gradient(135deg,#4f46e5,#9333ea);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+    .stars{font-size:28px;letter-spacing:4px}
+    .prep-card{background:#fff;border-radius:12px;padding:20px;margin-bottom:10px;border:1px solid #e5e7eb}
+    .result-section{display:none}.result-section.active{display:block}
+    .round-indicator{display:flex;gap:6px;align-items:center;justify-content:center;margin-bottom:16px;flex-wrap:wrap}
+    .round-dot{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;border:2px solid #e5e7eb;background:#fff;color:#9ca3af}
+    .round-dot.current{border-color:#dc2626;background:#fef2f2;color:#dc2626;box-shadow:0 0 0 3px rgba(220,38,38,.15)}
+    .round-dot.done{border-color:#059669;background:#d1fae5;color:#065f46}
+
+    /* 可选标签 */
+    .optional-badge{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:500;background:#e5e7eb;color:#6b7280;margin-left:6px}
+    .or-separator{display:flex;align-items:center;gap:16px;margin:16px 0}
+    .or-separator::before,.or-separator::after{content:'';flex:1;height:1px;background:#e5e7eb}
+    .or-separator span{font-size:12px;color:#9ca3af;font-weight:500}
+    .highlight-box{border:2px solid #4f46e5;background:#eef2ff;border-radius:12px;padding:16px;position:relative}
+    .highlight-box .badge{position:absolute;top:-12px;left:16px;background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff;padding:3px 14px;border-radius:12px;font-size:12px;font-weight:700}
+    .tip-text{font-size:12px;color:#9ca3af;margin-top:4px}
+  </style>
+</head>
+<body>
+
+<nav class="nav"><div class="nav-inner"><a href="/" class="nav-brand">← AI 模拟面试</a><a href="/" class="btn btn-sm btn-outline">回首页</a></div></nav>
+
+<div class="container" style="max-width:900px">
+
+  <!-- ═══ 第一步：设置 ═══ -->
+  <div id="setupSection">
+    <div class="card">
+      <div class="card-title">🎤 AI 模拟面试官</div>
+      <p style="font-size:14px;color:#6b7280;margin-bottom:20px">AI 将根据你的简历和岗位出题，逐题问答，每题实时评分</p>
+
+      <!-- 简历区：主推 -->
+      <div class="highlight-box">
+        <div class="badge">⭐ 推荐</div>
+        <div style="font-weight:700;font-size:15px;margin-top:8px;margin-bottom:4px">📄 上传简历，面试效果最好</div>
+        <div class="tip-text" style="margin-bottom:12px">AI 会深挖简历中的项目经历，面试更真实</div>
+
+        <div class="tabs" id="resumeTabs"><div class="tab active" data-tab="up">📤 上传文件</div><div class="tab" data-tab="ps">📋 粘贴文本</div></div>
+        <div class="tab-content active" id="up">
+          <div class="upload-zone" id="uploadZone" style="padding:30px"><div class="upload-icon">📂</div><div class="upload-text">点击或拖拽上传简历</div><div class="upload-hint">PDF / Word / TXT</div></div>
+          <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md" hidden>
+          <div id="fileName" style="display:none;margin-top:8px;font-size:13px;color:#059669"></div>
+        </div>
+        <div class="tab-content" id="ps"><textarea id="resumeText" placeholder="在此粘贴简历内容..." style="min-height:160px"></textarea></div>
+      </div>
+
+      <!-- 分割线 -->
+      <div class="or-separator"><span>— 或者 —</span></div>
+
+      <!-- 岗位描述：备选 -->
+      <div style="margin-bottom:12px">
+        <div style="font-weight:600;font-size:14px;margin-bottom:4px">💼 没有简历？描述你想面的岗位 <span class="optional-badge">可选</span></div>
+        <div class="tip-text" style="margin-bottom:8px">简单描述目标岗位，AI 也能出题。但缺少简历深挖环节，面试深度会打折扣</div>
+        <textarea id="roleDescription" placeholder="示例：&#10;· 岗位：Java后端开发，3-5年经验&#10;· 技术栈：Spring Cloud、MySQL、Redis、Kafka&#10;· 行业：互联网金融&#10;· 我的背景：2年Java经验，做过2个电商项目" style="min-height:100px"></textarea>
+      </div>
+
+      <!-- JD -->
+      <div style="margin-bottom:12px">
+        <div style="font-weight:600;font-size:14px;margin-bottom:4px">🎯 目标职位 JD（可直接粘贴招聘页面的职位描述） <span class="optional-badge">可选</span></div>
+        <textarea id="jdText" placeholder="在这里粘贴目标职位的完整职位描述…" style="min-height:80px"></textarea>
+      </div>
+
+      <!-- 设置 -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px">
+        <div><label>面试轮数</label><select id="roundCount" style="width:100%;padding:10px;border-radius:8px;border:1px solid #d1d5db;font-size:14px"><option value="4">4 轮（快速）</option><option value="6" selected>6 轮（标准）</option><option value="8">8 轮（深度）</option><option value="10">10 轮（高压）</option></select></div>
+        <div><label>难度</label><select id="difficulty" style="width:100%;padding:10px;border-radius:8px;border:1px solid #d1d5db;font-size:14px"><option value="初级">初级（温和引导）</option><option value="中级" selected>中级（标准压力）</option><option value="高级">高级（高压追问）</option></select></div>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:16px">
+        <button class="btn btn-primary" onclick="startInterview()" style="flex:1;font-size:18px;padding:14px">🎤 开始模拟面试</button>
+        <button class="btn btn-outline" onclick="quickPrepare()">📝 准备清单</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ 准备清单 ═══ -->
+  <div class="result-section" id="prepSection">
+    <div class="card"><div class="card-title" style="justify-content:space-between"><span>📝 面试准备清单</span><button class="btn btn-sm btn-outline" onclick="document.getElementById('prepSection').classList.remove('active');document.getElementById('setupSection').style.display='block'">← 返回</button></div><div id="prepContent"></div></div>
+  </div>
+
+  <!-- ═══ 加载 ═══ -->
+  <div class="loading-overlay" id="loading"><div class="spinner"></div><div class="loading-text" id="loadingText">🎤 面试官准备中...</div></div>
+
+  <!-- ═══ 面试中 ═══ -->
+  <div class="result-section" id="interviewSection">
+    <div class="round-indicator" id="roundIndicator"></div>
+    <div class="chat-container" id="chatContainer"></div>
+    <div class="input-area" id="inputArea" style="margin-top:20px">
+      <textarea id="answerInput" placeholder="输入你的回答..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();submitAnswer()}"></textarea>
+      <button class="btn-send" onclick="submitAnswer()" id="sendBtn">发送 ▶</button>
+    </div>
+    <div style="text-align:center;margin-top:8px;font-size:12px;color:#9ca3af">⌨️ Shift + Enter 换行 · Enter 发送</div>
+  </div>
+
+  <!-- ═══ 总结 ═══ -->
+  <div class="result-section" id="summarySection">
+    <div class="summary-card"><div style="font-size:14px;color:#6b7280;margin-bottom:4px">面试总分</div><div class="summary-score" id="finalScore">0</div><div class="stars" id="finalStars"></div><div style="font-size:14px;color:#6b7280;margin-top:8px" id="finalLabel"></div></div>
+    <div class="card"><div class="card-title">💬 面试评价</div><div id="finalSummary" style="line-height:1.8"></div></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">🌟 亮点</div><div id="finalHighlights"></div></div>
+      <div class="card"><div class="card-title">📈 改进方向</div><div id="finalImprovements"></div></div>
+    </div>
+    <div class="action-bar" style="margin-top:24px">
+      <button class="btn btn-outline" onclick="resetAll()">🔄 再来一次</button>
+      <button class="btn btn-primary" onclick="location.href='/builder'">✏️ 去做一份简历 →</button>
+    </div>
+    <div style="text-align:center;padding:8px;font-size:12px;color:#9ca3af" id="tokenInfo"></div>
+  </div>
+
+</div>
+
+<script>
+let history=[], roundCount=6, currentRound=0, totalCost=0, totalTokens=0;
+let resumeText='', jdText='', roleDescription='';
+
+// ── 上传 ──
+const uz=document.getElementById('uploadZone'),fi=document.getElementById('fileInput'),fn=document.getElementById('fileName');
+uz.addEventListener('click',()=>fi.click());
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag-over')});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag-over'));
+uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('drag-over');if(e.dataTransfer.files.length)handleFile(e.dataTransfer.files[0])});
+fi.addEventListener('change',e=>{if(e.target.files.length)handleFile(e.target.files[0])});
+function handleFile(f){fn.textContent='✅ '+f.name;fn.style.display='block'}
+
+// ── Tab ──
+document.querySelectorAll('#resumeTabs .tab').forEach(t=>t.addEventListener('click',function(){
+  document.querySelectorAll('#resumeTabs .tab').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('#setupSection .tab-content').forEach(x=>x.classList.remove('active'));
+  this.classList.add('active');document.getElementById(this.dataset.tab).classList.add('active')
+}));
+
+// ── 准备清单 ──
+async function quickPrepare(){
+  const data=collectInputs();if(!data.ok)return;
+  document.getElementById('loading').classList.add('active');document.getElementById('loadingText').textContent='📝 生成准备清单...';
+  const form=new FormData();
+  form.append('resume_text',data.resumeText);form.append('jd_text',data.jdText);form.append('role_description',data.roleDesc);
+  try{
+    const res=await fetch('/api/interview/quick-prepare',{method:'POST',body:form});
+    if(!res.ok)throw new Error((await res.json()).detail);
+    const json=await res.json(),d=json.data;let html='';
+    if(d.self_intro_script)html+=`<div class="prep-card"><strong>🎙️ 自我介绍稿</strong><p style="margin-top:8px;line-height:1.8;background:#f9fafb;padding:14px;border-radius:8px">${esc(d.self_intro_script)}</p></div>`;
+    if(d.predicted_questions&&d.predicted_questions.length){html+=`<div class="prep-card"><strong>🔮 高频预测题</strong>`;d.predicted_questions.forEach(q=>html+=`<div style="margin-top:12px;padding:12px;background:#fef3c7;border-radius:8px"><strong>❓ ${esc(q.question)}</strong><div style="font-size:12px;color:#92400e;margin-top:4px">为什么: ${esc(q.why)}</div><div style="font-size:13px;color:#059669;margin-top:4px">建议: ${esc(q.suggested_answer)}</div></div>`);html+='</div>'}
+    if(d.weak_spots&&d.weak_spots.length){html+=`<div class="prep-card"><strong>🛡️ 弱点防守</strong>`;d.weak_spots.forEach(w=>html+=`<div style="margin-top:8px"><span style="color:#dc2626;font-weight:600">⚠️ ${esc(w.point)}</span><br>→ ${esc(w.defense)}</div>`);html+='</div>'}
+    if(d.must_prepare)html+=`<div class="prep-card"><strong>✅ 必做准备</strong><ul style="margin-top:8px;padding-left:20px">${d.must_prepare.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`;
+    if(d.salary_talk)html+=`<div class="prep-card"><strong>💰 薪资谈判</strong><p>${esc(d.salary_talk)}</p></div>`;
+    if(d.closing_tips)html+=`<div class="prep-card"><strong>🎯 结尾话术</strong><p>${esc(d.closing_tips)}</p></div>`;
+    document.getElementById('prepContent').innerHTML=html;
+    document.getElementById('setupSection').style.display='none';document.getElementById('prepSection').classList.add('active');
+    document.getElementById('prepSection').scrollIntoView({behavior:'smooth'});
+  }catch(e){alert(e.message)}finally{document.getElementById('loading').classList.remove('active')}
+}
+
+// ── 收集输入 ──
+function collectInputs(){
+  const file=fi.files[0];
+  if(file){const r=new FileReader();r.readAsText(file);return {ok:true, resumeText:r.result, pending:true, file:file}}
+  const rt=document.getElementById('resumeText').value.trim();
+  const rl=document.getElementById('roleDescription').value.trim();
+  if(!rt&&!rl){alert('请上传简历，或至少填写岗位描述');return {ok:false}}
+  jdText=document.getElementById('jdText').value;
+  roundCount=parseInt(document.getElementById('roundCount').value);
+  return {ok:true, resumeText:rt, roleDesc:rl, jdText, pending:false, file:null}
+}
+
+// ── 开始 ──
+async function startInterview(){
+  const data=collectInputs();if(!data.ok)return;
+  if(data.file){
+    const reader=new FileReader();
+    reader.onload=async function(e){resumeText=e.target.result;jdText=data.jdText;roleDescription=data.roleDesc;await doStart()};
+    reader.readAsText(data.file);
+  }else{resumeText=data.resumeText;jdText=data.jdText;roleDescription=data.roleDesc;await doStart()}
+}
+async function doStart(){
+  document.getElementById('loading').classList.add('active');document.getElementById('loadingText').textContent='🎤 面试官就位...';
+  const form=new FormData();form.append('resume_text',resumeText);form.append('jd_text',jdText);form.append('role_description',roleDescription);
+  form.append('round_count',roundCount);form.append('difficulty',document.getElementById('difficulty').value);
+  try{
+    const res=await fetch('/api/interview/start',{method:'POST',body:form});
+    if(!res.ok)throw new Error((await res.json()).detail);
+    const json=await res.json();history=json.history||[];totalCost+=json.meta.cost_yuan;totalTokens+=json.meta.input_tokens+json.meta.output_tokens;
+    currentRound=0;
+    document.getElementById('setupSection').style.display='none';document.getElementById('prepSection').classList.remove('active');
+    document.getElementById('interviewSection').classList.add('active');
+    document.getElementById('interviewSection').scrollIntoView({behavior:'smooth'});
+    renderRounds();addChatBubble('ai',json.data);updateInputState(json.data);
+  }catch(e){alert(e.message)}finally{document.getElementById('loading').classList.remove('active')}
+}
+
+function renderRounds(){
+  let html='';for(let i=1;i<=roundCount;i++){let cls=i<=currentRound?'done':i===currentRound+1?'current':'';html+=`<div class="round-dot ${cls}">${i<=currentRound?'✓':i}</div>`}
+  document.getElementById('roundIndicator').innerHTML=html;
+}
+
+function addChatBubble(role,data){
+  const c=document.getElementById('chatContainer');
+  if(role==='ai'){
+    const tt={自我介绍:'qt-intro',简历深挖:'qt-deep',技术能力:'qt-tech',行为面试:'qt-behavior',反问:'qt-reverse'};
+    let h=`<div class="chat-message"><div class="chat-avatar ai">🤖</div><div class="chat-bubble ai">`;
+    h+=`<span class="question-type ${tt[data.question_type]||'qt-intro'}">${data.question_type||'面试题'}</span>`;
+    h+=`<div style="font-weight:600;margin-top:4px">${esc(data.question||'')}</div>`;
+    if(data.tips)h+=`<div style="font-size:12px;color:#9ca3af;margin-top:6px">💡 ${esc(data.tips)}</div>`;
+    if(data.score)h+=`<div class="feedback-box"><span class="feedback-score">${'⭐'.repeat(data.score)}</span> ${esc(data.feedback||'')}</div>`;
+    c.innerHTML+=h+'</div></div>';
+  }else{
+    c.innerHTML+=`<div class="chat-message" style="justify-content:flex-end"><div class="chat-bubble user">${esc(data)}<div class="chat-meta" style="text-align:right">你</div></div><div class="chat-avatar user">👤</div></div>`;
+  }
+  c.scrollTop=c.scrollHeight;
+}
+
+function updateInputState(data){
+  if(data.action==='complete'){document.getElementById('inputArea').style.display='none';showSummary(data)}
+  else{document.getElementById('answerInput').value='';document.getElementById('answerInput').focus()}
+}
+
+async function submitAnswer(){
+  const a=document.getElementById('answerInput').value.trim();if(!a)return;
+  document.getElementById('sendBtn').disabled=true;document.getElementById('answerInput').disabled=true;
+  addChatBubble('user',a);
+  const form=new FormData();form.append('resume_text',resumeText);form.append('jd_text',jdText);form.append('role_description',roleDescription);
+  form.append('round_count',roundCount);form.append('difficulty',document.getElementById('difficulty').value);
+  form.append('history_json',JSON.stringify(history));form.append('current_answer',a);
+  try{
+    const res=await fetch('/api/interview/answer',{method:'POST',body:form});
+    if(!res.ok)throw new Error((await res.json()).detail);
+    const json=await res.json();history=json.history;totalCost+=json.meta.cost_yuan;totalTokens+=json.meta.input_tokens+json.meta.output_tokens;
+    currentRound=json.data.round||currentRound+1;renderRounds();addChatBubble('ai',json.data);updateInputState(json.data);
+  }catch(e){alert(e.message)}finally{document.getElementById('sendBtn').disabled=false;document.getElementById('answerInput').disabled=false;document.getElementById('answerInput').focus()}
+}
+
+function showSummary(data){
+  document.getElementById('interviewSection').classList.remove('active');document.getElementById('summarySection').classList.add('active');
+  const sc=data.overall_score||0,st=sc>=4.5?5:sc>=3.5?4:sc>=2.5?3:sc>=1.5?2:1;
+  document.getElementById('finalScore').textContent=sc;
+  document.getElementById('finalStars').textContent='⭐'.repeat(st);
+  document.getElementById('finalLabel').textContent=sc>=4.5?'优秀！可以直接去面试了':sc>=3.5?'不错，再打磨几个问题':'有进步空间，多加练习';
+  document.getElementById('finalSummary').textContent=data.summary||'';
+  document.getElementById('finalHighlights').innerHTML=(data.highlights||[]).map(h=>`<div style="padding:6px 0;font-size:14px">🌟 ${esc(h)}</div>`).join('');
+  document.getElementById('finalImprovements').innerHTML=(data.improvements||[]).map(i=>`<div style="padding:6px 0;font-size:14px">📈 ${esc(i)}</div>`).join('');
+  document.getElementById('tokenInfo').textContent=`总消耗 ${totalTokens} tokens · 总费用 ¥${totalCost.toFixed(4)}`;
+  document.getElementById('summarySection').scrollIntoView({behavior:'smooth'});
+}
+
+function resetAll(){history=[];currentRound=0;totalCost=0;totalTokens=0;document.getElementById('chatContainer').innerHTML='';
+  document.getElementById('interviewSection').classList.remove('active');document.getElementById('summarySection').classList.remove('active');
+  document.getElementById('prepSection').classList.remove('active');document.getElementById('setupSection').style.display='block';
+  window.scrollTo({top:0,behavior:'smooth'})}
+
+function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+</script>
+</body>
+</html>

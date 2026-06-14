@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>套餐选择 — 简历优化神器</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    .pricing-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; max-width: 1200px; margin: 0 auto; }
+    .plan-card { background: #fff; border-radius: 16px; padding: 32px 24px; border: 2px solid var(--gray-200); text-align: center; transition: all .2s; position: relative; }
+    .plan-card:hover { border-color: var(--primary); transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+    .plan-card.recommended { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(79,70,229,.15); }
+    .plan-badge { position: absolute; top: -12px; left: 50%; transform: translateX(-50%); background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #000; padding: 4px 16px; border-radius: 20px; font-size: 12px; font-weight: 700; }
+    .plan-name { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .plan-price { font-size: 48px; font-weight: 800; color: var(--primary); }
+    .plan-price span { font-size: 16px; font-weight: 400; color: var(--gray-500); }
+    .plan-features { text-align: left; margin: 20px 0; }
+    .plan-features li { padding: 6px 0; font-size: 14px; color: var(--gray-700); list-style: none; }
+    .plan-features li::before { content: '✅ '; }
+  </style>
+</head>
+<body style="min-height:100vh;background:linear-gradient(135deg,#eef2ff,#e0e7ff,#f0fdf4);padding:24px;">
+<div style="text-align:center;margin-bottom:32px;">
+  <a href="/" style="font-size:24px;text-decoration:none;font-weight:700;color:var(--primary);">📋 简历优化神器</a>
+  <h1 style="font-size:36px;font-weight:800;margin-top:12px;">选择适合你的套餐</h1>
+  <p style="color:var(--gray-500);">每天轻松优化数十份简历</p>
+</div>
+
+<div class="pricing-grid" id="planGrid"></div>
+
+<div style="text-align:center;margin-top:32px;padding-bottom:48px;">
+  <a href="/" style="color:var(--primary);font-weight:600;">← 返回首页</a>
+</div>
+
+<script>
+const plans = [
+  {key:'free',name:'免费版',price:'0',period:'',features:['AI简历优化 ×2/天','基础匹配度评分','Word导出']},
+  {key:'pro_monthly',name:'Pro 月付',price:'29',period:'/月',features:['AI简历优化 ×100/天','多维深度打分','Word/PDF导出','优化历史记录','JD关键词分析','无广告'],recommended:true},
+  {key:'pro_yearly',name:'Pro 年付',price:'278',period:'/年',features:['同Pro月付所有功能','年付省¥70','优先客服支持'],saving:'8折'},
+  {key:'premium_monthly',name:'Premium 月付',price:'69',period:'/月',features:['无限次数AI优化','全维度深度分析','批量简历优化','HR视角点评','行业薪资分析','优先新功能体验']},
+  {key:'premium_yearly',name:'Premium 年付',price:'662',period:'/年',features:['同Premium月付所有功能','年付省¥166','专属客服'],saving:'8折'},
+];
+
+const grid = document.getElementById('planGrid');
+plans.forEach(p => {
+  const card = document.createElement('div');
+  card.className = 'plan-card' + (p.recommended ? ' recommended' : '');
+  card.innerHTML = `
+    ${p.recommended ? '<div class="plan-badge">🔥 推荐</div>' : ''}
+    ${p.saving ? `<div class="plan-badge">${p.saving}</div>` : ''}
+    <div class="plan-name">${p.name}</div>
+    <div class="plan-price">¥${p.price}<span>${p.period}</span></div>
+    <ul class="plan-features">${p.features.map(f => `<li>${f}</li>`).join('')}</ul>
+    <button class="btn ${p.key==='free'?'btn-outline':'btn-primary'}" style="width:100%;" onclick="buy('${p.key}')">
+      ${p.key==='free'?'免费开始':'立即订阅'}
+    </button>
+  `;
+  grid.appendChild(card);
+});
+
+async function buy(plan) {
+  if (plan === 'free') { window.location.href = '/register'; return; }
+  const token = localStorage.getItem('token');
+  if (!token) { window.location.href = '/login?redirect=pricing'; return; }
+
+  try {
+    const res = await fetch(`/api/payment/create-order?plan=${plan}`, {
+      method: 'POST', headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (!res.ok) { const d = await res.json(); alert(d.detail); return; }
+    const data = await res.json();
+    // 模拟支付
+    const res2 = await fetch(`/api/payment/mock-pay?order_no=${data.order_no}`, { method: 'POST' });
+    const payResult = await res2.json();
+    if (payResult.success) {
+      alert('✅ 支付成功！套餐已激活');
+      window.location.href = '/';
+    }
+  } catch (e) {
+    alert('支付失败: ' + e.message);
+  }
+}
+</script>
+</body>
+</html>

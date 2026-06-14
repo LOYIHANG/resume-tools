@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>简历优化 — JD 匹配 · 智能改写</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    body{background:linear-gradient(135deg,#fffbeb,#eef2ff);min-height:100vh}
+    .result-section{display:none}.result-section.active{display:block}
+    .tab-content{display:none}.tab-content.active{display:block}
+    .resume-preview{background:#fff;border:1px solid #e5e7eb;border-radius:12px;padding:40px;max-width:800px;margin:0 auto;box-shadow:0 4px 20px rgba(0,0,0,.08);line-height:1.8;font-size:14px}
+    .resume-name{font-size:26px;font-weight:700;text-align:center}.resume-summary{border-top:2px solid #1f2937;border-bottom:2px solid #1f2937;padding:12px 0;margin:16px 0;font-style:italic;color:#4b5563}
+    .resume-sec-title{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:1px;border-bottom:1px solid #d1d5db;padding-bottom:4px;margin:20px 0 10px}
+    .resume-exp-item{margin-bottom:14px}.resume-exp-header{display:flex;justify-content:space-between;align-items:baseline}
+    .resume-exp-company{font-weight:700}.resume-exp-duration{color:#9ca3af;font-size:13px}
+    .resume-exp-title{color:#6b7280}.resume-exp-bullets{padding-left:18px;margin-top:4px}.resume-exp-bullets li{margin-bottom:3px}
+    .resume-skills{columns:2;column-gap:24px}
+    .suggestion-card{background:#f9fafb;border-radius:10px;padding:16px;margin-bottom:12px;border-left:4px solid #4f46e5}
+    .suggestion-section{display:inline-block;padding:2px 10px;background:#818cf8;color:#fff;border-radius:4px;font-size:12px;font-weight:600;margin-bottom:8px}
+  </style>
+</head>
+<body>
+<nav class="nav"><div class="nav-inner"><a href="/" class="nav-brand">← 简历优化</a><a href="/" class="btn btn-sm btn-outline">回首页</a></div></nav>
+
+<div class="container" style="max-width:1000px">
+  <div id="formSection">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">📄 你的简历</div>
+        <div class="tabs"><div class="tab active" data-tab="upload">📤 上传</div><div class="tab" data-tab="paste">📋 粘贴</div></div>
+        <div class="tab-content active" id="upload"><div class="upload-zone" id="uploadZone"><div class="upload-icon">📂</div><div class="upload-text">点击/拖拽上传</div><div class="upload-hint">PDF / Word / TXT</div></div><input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md" hidden><div id="fileName" style="display:none;margin-top:8px;font-size:13px;color:#059669"></div></div>
+        <div class="tab-content" id="paste"><textarea id="resumeText" placeholder="粘贴简历..." style="min-height:200px"></textarea></div>
+      </div>
+      <div class="card"><div class="card-title">🎯 目标职位 JD</div><textarea id="jdText" placeholder="粘贴职位描述..." style="min-height:200px"></textarea></div>
+    </div>
+    <div style="max-width:400px;margin:12px auto 32px"><button class="btn btn-primary" onclick="optimize()" style="font-size:18px;padding:14px">🚀 AI 优化匹配</button></div>
+  </div>
+
+  <div class="loading-overlay" id="loading"><div class="spinner"></div><div class="loading-text">🎯 AI 优化中...</div></div>
+
+  <div class="result-section" id="resultSection">
+    <div class="score-section" style="margin-bottom:20px"><div class="score-label">匹配度</div><div class="score-circle" id="scoreNum">0</div><div id="scoreLevel" style="margin-top:8px"></div><div class="score-meter"><div class="score-meter-bar" id="scoreMeter" style="width:0%"></div></div></div>
+    <div class="grid-2">
+      <div class="card"><div class="card-title">✅ 匹配优势</div><div class="tag-list" id="strengths"></div></div>
+      <div class="card"><div class="card-title">⚠️ 关键差距</div><div class="tag-list" id="gaps"></div></div>
+    </div>
+    <div class="card"><div class="card-title" style="justify-content:space-between"><span>✨ 优化后的简历</span><div style="display:flex;gap:8px"><button class="btn btn-sm btn-outline" onclick="copyResume()">📋 复制</button><button class="btn btn-sm btn-outline" onclick="downloadWord()">📥 Word</button></div></div><div class="resume-preview" id="optimizedResume"></div></div>
+    <div class="card"><div class="card-title">💡 逐条建议</div><div id="suggestions"></div></div>
+    <div class="action-bar"><button class="btn btn-outline" onclick="reOptimize()">🔄 再优化一份</button></div>
+    <div style="text-align:center;padding:8px;font-size:12px;color:#9ca3af" id="tokenInfo"></div>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+<script>
+let resultData=null;
+const uz=document.getElementById('uploadZone'),fi=document.getElementById('fileInput'),fn=document.getElementById('fileName');
+uz.addEventListener('click',()=>fi.click());
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag-over')});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag-over'));
+uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('drag-over');if(e.dataTransfer.files.length)handleFile(e.dataTransfer.files[0])});
+fi.addEventListener('change',e=>{if(e.target.files.length)handleFile(e.target.files[0])});
+function handleFile(f){fn.textContent='✅ '+f.name;fn.style.display='block'}
+document.querySelectorAll('.tab').forEach(t=>{t.addEventListener('click',function(){document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab-content').forEach(x=>x.classList.remove('active'));this.classList.add('active');document.getElementById(this.dataset.tab).classList.add('active')})});
+
+async function optimize(){
+  const jd=document.getElementById('jdText').value.trim(),file=fi.files[0],text=document.getElementById('resumeText').value.trim();
+  if(!jd){alert('请输入职位描述');return}if(!file&&!text){alert('请上传简历或粘贴文本');return}
+  document.getElementById('loading').classList.add('active');
+  const form=new FormData();if(file)form.append('resume',file);if(text)form.append('resume_text',text);form.append('job_description',jd);
+  try{
+    const res=await fetch('/api/optimize',{method:'POST',body:form});
+    if(!res.ok){const e=await res.json();throw new Error(e.detail)}
+    const json=await res.json();resultData=json.data;renderOptimize(json);
+    document.getElementById('tokenInfo').textContent=`消耗 ${json.meta.input_tokens+json.meta.output_tokens} tokens · 费用 ¥${json.meta.cost_yuan}`;
+    document.getElementById('formSection').style.display='none';document.getElementById('resultSection').classList.add('active');
+    document.getElementById('resultSection').scrollIntoView({behavior:'smooth'});
+  }catch(e){alert(e.message)}finally{document.getElementById('loading').classList.remove('active')}
+}
+
+function renderOptimize(json){
+  const d=json.data,sc=json.scores,score=d.match_score,clr=score>=80?'#059669':score>=60?'#d97706':'#dc2626';
+  document.getElementById('scoreNum').textContent=score;document.getElementById('scoreNum').style.background=clr;document.getElementById('scoreMeter').style.width=score+'%';
+  const lv=sc&&sc.level?sc.level:{name:'匹配度',desc:'',color:clr};
+  document.getElementById('scoreLevel').innerHTML=`<div class="score-level" style="background:${lv.color};display:inline-block;padding:6px 20px;border-radius:20px;font-size:16px;color:#fff;font-weight:700;margin-top:8px">${lv.name} · ${lv.desc}</div>`;
+  document.getElementById('strengths').innerHTML=(d.strengths||[]).map(s=>`<span class="tag tag-green">${esc(s)}</span>`).join('');
+  document.getElementById('gaps').innerHTML=(d.gaps||[]).map(g=>`<span class="tag tag-red">${esc(g)}</span>`).join('');
+  const r=d.optimized_resume;
+  let html=`<div class="resume-name">${esc(r.name||'')}</div><div class="resume-summary">${esc(r.summary||'')}</div><div class="resume-sec-title">核心技能</div><div class="resume-skills">${(r.skills||[]).map(s=>'• '+esc(s)).join('<br>')}</div><div class="resume-sec-title">工作经历</div>`;
+  (r.experience||[]).forEach(e=>{html+=`<div class="resume-exp-item"><div class="resume-exp-header"><span class="resume-exp-company">${esc(e.company||'')}</span><span class="resume-exp-duration">${esc(e.duration||'')}</span></div><div class="resume-exp-title">${esc(e.title||'')}</div><ul class="resume-exp-bullets">${(e.bullets||[]).map(b=>'<li>'+esc(b)+'</li>').join('')}</ul></div>`});
+  html+=`<div class="resume-sec-title">教育背景</div>`;(r.education||[]).forEach(e=>{html+=`<div style="margin-bottom:4px"><strong>${esc(e.school||'')}</strong> — ${esc(e.degree||'')} (${esc(e.year||'')})</div>`});
+  if(r.other&&r.other.length)html+=`<div class="resume-sec-title">其他</div>${r.other.map(o=>'• '+esc(o)).join('<br>')}`;
+  document.getElementById('optimizedResume').innerHTML=html;
+  document.getElementById('suggestions').innerHTML=(d.suggestions||[]).map(s=>`<div class="suggestion-card"><span class="suggestion-section">${esc(s.section||'')}</span><div style="font-weight:600;margin-bottom:4px">❌ ${esc(s.issue||'')}</div><div style="color:#4b5563;margin-bottom:8px">💡 ${esc(s.suggestion||'')}</div><div style="background:#fff;border-radius:6px;padding:10px 14px;font-size:13px;color:#059669;border:1px solid #e5e7eb"><strong>示例：</strong>${esc(s.example||'')}</div></div>`).join('');
+}
+
+function copyResume(){const t=document.getElementById('optimizedResume').innerText;navigator.clipboard.writeText(t).then(()=>alert('✅ 已复制'))}
+async function downloadWord(){if(!resultData)return;const f=new FormData();f.append('result_data',JSON.stringify(resultData));const r=await fetch('/api/export-docx',{method:'POST',body:f});if(!r.ok){alert('导出失败');return}const blob=await r.blob();const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='优化简历.docx';a.click()}
+function reOptimize(){document.getElementById('formSection').style.display='block';document.getElementById('resultSection').classList.remove('active');window.scrollTo({top:0,behavior:'smooth'})}
+function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+</script>
+</body>
+</html>

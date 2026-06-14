@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>登录 — 简历优化神器</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,#eef2ff,#e0e7ff,#f0fdf4);">
+<div class="card" style="width:100%;max-width:420px;">
+  <div style="text-align:center;margin-bottom:24px;">
+    <div style="font-size:48px;margin-bottom:8px;">📋</div>
+    <h2 style="font-weight:700;">登录</h2>
+    <p style="color:var(--gray-500);font-size:14px;">欢迎回来，继续优化你的简历</p>
+  </div>
+  <form id="loginForm">
+    <label for="email">邮箱</label>
+    <input type="email" id="email" required style="width:100%;padding:12px 16px;border:1px solid var(--gray-300);border-radius:8px;font-size:14px;margin-bottom:12px;" placeholder="your@email.com">
+    <label for="password">密码</label>
+    <input type="password" id="password" required style="width:100%;padding:12px 16px;border:1px solid var(--gray-300);border-radius:8px;font-size:14px;margin-bottom:20px;" placeholder="输入密码">
+    <button type="submit" class="btn btn-primary" style="width:100%;">登录</button>
+  </form>
+  <div id="loginMsg" style="text-align:center;margin-top:12px;font-size:13px;color:var(--danger);"></div>
+  <div style="text-align:center;margin-top:16px;font-size:14px;color:var(--gray-500);">
+    还没有账号？<a href="/register" style="color:var(--primary);font-weight:600;">去注册</a>
+  </div>
+  <div style="text-align:center;margin-top:8px;">
+    <a href="/" style="font-size:13px;color:var(--gray-400);">← 返回首页</a>
+  </div>
+</div>
+
+<script>
+document.getElementById('loginForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const form = new FormData();
+  form.append('email', document.getElementById('email').value);
+  form.append('password', document.getElementById('password').value);
+
+  try {
+    const res = await fetch('/api/auth/login', { method: 'POST', body: form });
+    if (!res.ok) { const d = await res.json(); throw new Error(d.detail); }
+    const data = await res.json();
+    localStorage.setItem('token', data.access_token);
+    localStorage.setItem('user', JSON.stringify(data.user));
+    window.location.href = '/';
+  } catch (err) {
+    document.getElementById('loginMsg').textContent = err.message;
+  }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>简历工具箱 — 制作 · 评分 · 优化</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;background:#f0f4ff;min-height:100vh;color:#1f2937;line-height:1.6}
+    .nav{background:rgba(255,255,255,.92);backdrop-filter:blur(12px);border-bottom:1px solid #e5e7eb;position:sticky;top:0;z-index:100;padding:0 24px}
+    .nav-inner{max-width:1200px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;height:56px}
+    .nav-brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;color:#4f46e5;text-decoration:none}
+    .container{max-width:1100px;margin:0 auto;padding:40px 24px}
+    .hero{text-align:center;margin-bottom:48px}
+    .hero h1{font-size:44px;font-weight:800;background:linear-gradient(135deg,#4f46e5,#9333ea);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:12px}
+    .hero p{font-size:18px;color:#6b7280}
+    .module-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px;margin-bottom:40px}
+    .module-card{background:#fff;border-radius:16px;padding:36px 28px;box-shadow:0 1px 3px rgba(0,0,0,.08);border:1px solid #f3f4f6;text-decoration:none;transition:all .25s;display:block;color:inherit;position:relative;overflow:hidden}
+    .module-card:hover{transform:translateY(-4px);box-shadow:0 12px 30px rgba(0,0,0,.12);border-color:#c7d2fe}
+    .module-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px}
+    .module-card.card-build::before{background:linear-gradient(90deg,#4f46e5,#9333ea)}
+    .module-card.card-score::before{background:linear-gradient(90deg,#059669,#10b981)}
+    .module-card.card-optimize::before{background:linear-gradient(90deg,#d97706,#f59e0b)}
+    .module-card.card-interview::before{background:linear-gradient(90deg,#dc2626,#f97316)}
+    .module-icon{font-size:52px;margin-bottom:16px}
+    .module-title{font-size:24px;font-weight:700;margin-bottom:8px}
+    .module-desc{font-size:14px;color:#6b7280;margin-bottom:16px;line-height:1.7}
+    .module-features{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:20px}
+    .module-feature{font-size:12px;padding:3px 10px;border-radius:12px;font-weight:500}
+    .ft-build{background:#eef2ff;color:#4f46e5}
+    .ft-score{background:#d1fae5;color:#065f46}
+    .ft-optimize{background:#fef3c7;color:#92400e}
+    .ft-interview{background:#fee2e2;color:#991b1b}
+    .module-btn{display:inline-block;padding:10px 24px;border-radius:8px;font-weight:600;font-size:14px;transition:all .2s}
+    .btn-build{background:linear-gradient(135deg,#4f46e5,#9333ea);color:#fff}
+    .btn-score{background:linear-gradient(135deg,#059669,#10b981);color:#fff}
+    .btn-optimize{background:linear-gradient(135deg,#d97706,#f59e0b);color:#fff}
+    .btn-interview{background:linear-gradient(135deg,#dc2626,#f97316);color:#fff}
+    .module-btn:hover{filter:brightness(1.1);transform:scale(1.03)}
+    .footer{text-align:center;padding:32px;color:#9ca3af;font-size:13px}
+    @media(max-width:768px){.hero h1{font-size:30px}.module-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="/" class="nav-brand">📋 简历工具箱</a>
+    <div style="display:flex;align-items:center;gap:12px">
+      <a href="/pricing" style="font-size:14px;color:#6b7280;text-decoration:none;font-weight:500">💎 套餐</a>
+      <a href="/login" style="font-size:14px;color:#4f46e5;text-decoration:none;font-weight:600">登录</a>
+      <a href="/register" class="module-btn btn-build" style="display:inline-block;font-size:13px;padding:8px 18px;">免费注册</a>
+    </div>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="hero">
+    <h1>AI 简历工具箱</h1>
+    <p>三个独立工具，从制作到投递的全流程覆盖</p>
+  </div>
+
+  <div class="module-grid">
+    <!-- 1. 简历制作 -->
+    <a href="/builder" class="module-card card-build">
+      <div class="module-icon">✏️</div>
+      <div class="module-title">简历制作</div>
+      <div class="module-desc">从零到一生成完整简历。填写你的实习经历、技能、荣誉等信息，AI 自动生成专业排版和措辞。</div>
+      <div class="module-features">
+        <span class="module-feature ft-build">📝 引导式填写</span>
+        <span class="module-feature ft-build">🎨 专业模板</span>
+        <span class="module-feature ft-build">⚡ 30秒出稿</span>
+      </div>
+      <span class="module-btn btn-build">开始制作 →</span>
+    </a>
+
+    <!-- 2. 简历评分 -->
+    <a href="/scorer" class="module-card card-score">
+      <div class="module-icon">📊</div>
+      <div class="module-title">简历评分</div>
+      <div class="module-desc">上传已有的简历，从 6 个维度深度评估。算法 + AI 双重评分，告诉你简历哪里不够好。</div>
+      <div class="module-features">
+        <span class="module-feature ft-score">🔍 6维分析</span>
+        <span class="module-feature ft-score">💬 逐项点评</span>
+        <span class="module-feature ft-score">🏆 行业对标</span>
+      </div>
+      <span class="module-btn btn-score">立即评分 →</span>
+    </a>
+
+    <!-- 3. 简历优化 -->
+    <a href="/optimizer" class="module-card card-optimize">
+      <div class="module-icon">🎯</div>
+      <div class="module-title">简历优化</div>
+      <div class="module-desc">粘贴目标职位描述(JD)，AI 分析差距、优化简历措辞、提升匹配度。求职利器。</div>
+      <div class="module-features">
+        <span class="module-feature ft-optimize">🎯 JD匹配</span>
+        <span class="module-feature ft-optimize">✍️ 措辞优化</span>
+        <span class="module-feature ft-optimize">📥 一键导出</span>
+      </div>
+      <span class="module-btn btn-optimize">开始优化 →</span>
+    </a>
+
+    <!-- 4. AI 面试 -->
+    <a href="/interview" class="module-card card-interview">
+      <div class="module-icon">🎤</div>
+      <div class="module-title">AI 模拟面试</div>
+      <div class="module-desc">基于你的简历和JD，AI面试官逐题发问。实时评分反馈，模拟真实面试全流程。</div>
+      <div class="module-features">
+        <span class="module-feature ft-interview">🤖 智能出题</span>
+        <span class="module-feature ft-interview">⭐ 逐题评分</span>
+        <span class="module-feature ft-interview">📝 准备清单</span>
+      </div>
+      <span class="module-btn btn-interview">开始面试 →</span>
+    </a>
+  </div>
+</div>
+
+<div class="footer">Powered by DeepSeek AI · 三大工具 · 每次成本不到 ¥0.01</div>
+</body>
+</html>

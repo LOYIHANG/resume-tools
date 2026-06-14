@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>简历评分 — AI 多维度深度评估</title>
+  <link rel="stylesheet" href="/static/css/style.css">
+  <style>
+    body{background:linear-gradient(135deg,#ecfdf5,#eef2ff);min-height:100vh}
+    .score-overview{display:flex;align-items:center;gap:32px;flex-wrap:wrap;justify-content:center;text-align:center;margin-bottom:24px}
+    .score-big{width:140px;height:140px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-weight:700}
+    .score-number{font-size:56px;line-height:1}
+    .score-grade{font-size:16px;opacity:.9}
+    .score-level-badge{display:inline-block;padding:6px 20px;border-radius:20px;font-size:18px;font-weight:700;color:#fff;margin-top:8px}
+    .dim-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    @media(max-width:768px){.dim-grid{grid-template-columns:1fr}}
+    .dim-card{background:#fff;border-radius:12px;padding:20px;border:1px solid #e5e7eb;text-align:center}
+    .dim-icon{font-size:28px;margin-bottom:6px}
+    .dim-name{font-weight:600;font-size:14px;margin-bottom:4px}
+    .dim-score{font-size:28px;font-weight:800}
+    .dim-bar{height:6px;background:#e5e7eb;border-radius:3px;margin:8px 0;overflow:hidden}
+    .dim-fill{height:100%;border-radius:3px;transition:width 1.2s ease}
+    .dim-comment{font-size:12px;color:#6b7280;margin-top:4px}
+    .review-box{background:#f9fafb;border-radius:10px;padding:20px;border-left:4px solid #4f46e5;margin-bottom:16px}
+    .strength-weak{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+    @media(max-width:768px){.strength-weak{grid-template-columns:1fr}}
+    .quick-fix{background:#fef3c7;border-radius:8px;padding:10px 16px;font-size:13px;margin-bottom:6px;display:flex;align-items:flex-start;gap:8px}
+    .result-section{display:none}
+    .result-section.active{display:block}
+    .industry-select{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+    .ind-chip{padding:6px 16px;border-radius:20px;border:1px solid #d1d5db;cursor:pointer;font-size:13px;transition:all .2s}
+    .ind-chip:hover,.ind-chip.active{border-color:#059669;background:#d1fae5;color:#065f46}
+  </style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="/" class="nav-brand">← 简历评分</a>
+    <a href="/" class="btn btn-sm btn-outline">回首页</a>
+  </div>
+</nav>
+
+<div class="container" style="max-width:900px">
+
+  <!-- 输入区 -->
+  <div id="formSection">
+    <div class="card">
+      <div class="card-title">📊 简历评分 — 上传现有简历，看看哪里要改</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+        <div>
+          <div class="section-title" style="font-size:14px;margin-bottom:8px">📤 上传简历</div>
+          <div class="upload-zone" id="uploadZone" style="padding:30px">
+            <div class="upload-icon">📂</div>
+            <div class="upload-text">点击/拖拽上传简历</div>
+            <div class="upload-hint">PDF / Word / TXT</div>
+          </div>
+          <input type="file" id="fileInput" accept=".pdf,.docx,.txt,.md" hidden>
+          <div id="fileName" style="display:none;margin-top:8px;font-size:13px;color:#059669"></div>
+        </div>
+        <div>
+          <div class="section-title" style="font-size:14px;margin-bottom:8px">📋 或者粘贴简历文本</div>
+          <textarea id="resumeText" placeholder="在此粘贴你的完整简历..." style="min-height:180px"></textarea>
+        </div>
+      </div>
+      <div style="margin-top:16px">
+        <div style="font-weight:600;font-size:13px;margin-bottom:8px">🎯 目标行业（选填，AI 会对照行业标准）</div>
+        <div class="industry-select" id="indSelect">
+          <span class="ind-chip active" data-ind="通用">通用</span>
+          <span class="ind-chip" data-ind="互联网/科技">互联网/科技</span>
+          <span class="ind-chip" data-ind="金融/咨询">金融/咨询</span>
+          <span class="ind-chip" data-ind="制造/传统">制造/传统</span>
+          <span class="ind-chip" data-ind="应届生/校招">应届校招</span>
+          <span class="ind-chip" data-ind="外企">外企</span>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="scoreResume()" style="margin-top:16px;font-size:18px;padding:14px">
+        🔍 AI 深度评分
+      </button>
+    </div>
+  </div>
+
+  <!-- 加载 -->
+  <div class="loading-overlay" id="loading"><div class="spinner"></div><div class="loading-text">🔍 AI 正在分析你的简历...</div></div>
+
+  <!-- 结果区 -->
+  <div class="result-section" id="resultSection">
+    <!-- 总分 -->
+    <div class="score-overview" id="scoreOverview"></div>
+
+    <!-- 快评 -->
+    <div class="card" id="quickScoreCard" style="margin-bottom:16px">
+      <div class="card-title">⚡ 算法快速评估</div>
+      <div id="quickScoreContent"></div>
+    </div>
+
+    <!-- 6维 -->
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">📊 AI 六维深度分析</div>
+      <div class="dim-grid" id="dimGrid"></div>
+    </div>
+
+    <!-- 总评 -->
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">💬 总体评价</div>
+      <div id="overallReview"></div>
+    </div>
+
+    <!-- 强项弱项 -->
+    <div class="strength-weak">
+      <div class="card"><div class="card-title">✅ 三大强项</div><div id="strengths"></div></div>
+      <div class="card"><div class="card-title">⚠️ 三大弱项</div><div id="weaknesses"></div></div>
+    </div>
+
+    <!-- 快速修复 -->
+    <div class="card" style="margin-bottom:16px">
+      <div class="card-title">⚡ 15分钟快速修复</div>
+      <div id="quickFixes"></div>
+    </div>
+
+    <!-- ATS + 行业 -->
+    <div class="strength-weak">
+      <div class="card"><div class="card-title">🤖 ATS系统分析</div><div id="atsAnalysis"></div></div>
+      <div class="card"><div class="card-title">📈 行业对标</div><div id="industryBenchmark"></div></div>
+    </div>
+
+    <div class="action-bar" style="margin-top:20px">
+      <button class="btn btn-outline" onclick="scoreAgain()">🔄 再评一份</button>
+      <button class="btn btn-primary" onclick="location.href='/optimizer'">🎯 去优化改进 →</button>
+    </div>
+    <div style="text-align:center;padding:8px;font-size:12px;color:#9ca3af" id="tokenInfo"></div>
+  </div>
+</div>
+
+<script>
+document.querySelectorAll('.ind-chip').forEach(c=>c.addEventListener('click',function(){document.querySelectorAll('.ind-chip').forEach(x=>x.classList.remove('active'));this.classList.add('active')}));
+const uz=document.getElementById('uploadZone'),fi=document.getElementById('fileInput'),fn=document.getElementById('fileName');
+uz.addEventListener('click',()=>fi.click());
+uz.addEventListener('dragover',e=>{e.preventDefault();uz.classList.add('drag-over')});
+uz.addEventListener('dragleave',()=>uz.classList.remove('drag-over'));
+uz.addEventListener('drop',e=>{e.preventDefault();uz.classList.remove('drag-over');if(e.dataTransfer.files.length)handleFile(e.dataTransfer.files[0])});
+fi.addEventListener('change',e=>{if(e.target.files.length)handleFile(e.target.files[0])});
+function handleFile(f){fn.textContent='✅ '+f.name;fn.style.display='block'}
+
+async function scoreResume(){
+  const file=fi.files[0],text=document.getElementById('resumeText').value.trim();
+  if(!file&&!text){alert('请上传简历或粘贴文本');return}
+  document.getElementById('loading').classList.add('active');
+  const form=new FormData();
+  if(file)form.append('resume',file);
+  if(text)form.append('resume_text',text);
+  form.append('target_industry',document.querySelector('.ind-chip.active').dataset.ind);
+  try{
+    const res=await fetch('/api/scorer/score',{method:'POST',body:form});
+    if(!res.ok){const e=await res.json();throw new Error(e.detail)}
+    const json=await res.json();renderResult(json);
+    document.getElementById('tokenInfo').textContent=`消耗 ${json.meta.input_tokens+json.meta.output_tokens} tokens · 费用 ¥${json.meta.cost_yuan}`;
+    document.getElementById('formSection').style.display='none';
+    document.getElementById('resultSection').classList.add('active');
+    document.getElementById('resultSection').scrollIntoView({behavior:'smooth'});
+  }catch(e){alert(e.message)}finally{document.getElementById('loading').classList.remove('active')}
+}
+
+function renderResult(json){
+  const d=json.data,q=json.quick_score;
+  // 总分
+  const clr=d.level?d.level.color:'#4f46e5';
+  document.getElementById('scoreOverview').innerHTML=`
+    <div class="score-big" style="background:${clr}"><span class="score-number">${d.total_score}</span><span class="score-grade">/100</span></div>
+    <div><div class="score-level-badge" style="background:${clr}">${d.level?d.level.label:'—'}</div></div>`;
+  // 快评
+  document.getElementById('quickScoreContent').innerHTML=`
+    <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:13px">
+      ${Object.entries(q.breakdown).map(([k,v])=>`<span style="padding:4px 12px;background:#eef2ff;border-radius:20px">${k}: <strong>${v}</strong></span>`).join('')}
+      <span style="padding:4px 12px;background:#f3f4f6;border-radius:20px">文本长度: ${q.text_length}字</span></div>`;
+  // 6维
+  const colors=['#4f46e5','#8b5cf6','#059669','#2563eb','#d97706','#dc2626'];
+  document.getElementById('dimGrid').innerHTML=(d.dimensions||[]).map((dim,i)=>`
+    <div class="dim-card"><div class="dim-icon">${dim.icon||'📊'}</div><div class="dim-name">${dim.name}</div>
+    <div class="dim-score" style="color:${colors[i]}">${dim.score}<span style="font-size:13px;color:#9ca3af">/${dim.max}</span></div>
+    <div class="dim-bar"><div class="dim-fill" style="width:${Math.round(dim.score/dim.max*100)}%;background:${colors[i]}"></div></div>
+    <div class="dim-comment">${esc(dim.comment)}</div></div>`).join('');
+  // 总评
+  document.getElementById('overallReview').innerHTML=`<div class="review-box">${esc(d.overall_review)}</div>`;
+  document.getElementById('strengths').innerHTML=(d.top3_strengths||[]).map(s=>`<div style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px">✅ ${esc(s)}</div>`).join('');
+  document.getElementById('weaknesses').innerHTML=(d.top3_weaknesses||[]).map(w=>`<div style="padding:8px 0;border-bottom:1px solid #e5e7eb;font-size:14px">⚠️ ${esc(w)}</div>`).join('');
+  document.getElementById('quickFixes').innerHTML=(d.quick_fixes||[]).map(f=>`<div class="quick-fix">🔧 <span>${esc(f)}</span></div>`).join('');
+  const ats=d.ats_analysis||{};
+  document.getElementById('atsAnalysis').innerHTML=`<div style="text-align:center;margin-bottom:8px"><span style="font-size:32px;font-weight:800;color:${ats.score>=80?'#059669':'#d97706'}">${ats.score||0}</span><span style="font-size:14px;color:#6b7280">/100</span></div>
+    ${(ats.issues||[]).map(i=>`<div style="font-size:13px;color:#dc2626;margin-bottom:4px">❌ ${esc(i)}</div>`).join('')}
+    ${(ats.keyword_suggestions||[]).map(k=>`<div style="font-size:12px;color:#4f46e5;margin-bottom:2px">💡 建议添加: ${esc(k)}</div>`).join('')}`;
+  const ib=d.industry_benchmark||{};
+  document.getElementById('industryBenchmark').innerHTML=`<div style="text-align:center;margin-bottom:8px"><span style="font-size:32px;font-weight:800;color:#4f46e5">前${100-(ib.percentile||50)}%</span></div><div style="font-size:13px;color:#6b7280;text-align:center">${esc(ib.comment||'')}</div>`;
+}
+function scoreAgain(){document.getElementById('formSection').style.display='block';document.getElementById('resultSection').classList.remove('active');window.scrollTo({top:0,behavior:'smooth'})}
+function esc(s){if(!s)return'';const d=document.createElement('div');d.textContent=s;return d.innerHTML}
+</script>
+</body>
+</html>
